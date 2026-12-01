@@ -9,14 +9,40 @@
     <a href="/employee/dashboard" class="btn btn-sm btn-outline-secondary">← Back</a>
     <h4 class="fw-bold mb-0">Booking Requests</h4>
     <span class="badge bg-warning text-dark">
-      <%= requests.filter(r => r.status === 'pending').length %> Pending
+      <%= pendingCount %> Pending
     </span>
   </div>
+
+  <form method="GET" class="row g-2 mb-3 align-items-end">
+    <div class="col-12 col-md-4">
+      <input type="search" name="q" value="<%= filters.q %>" class="form-control" placeholder="Search req no., name, company, phone, email, GSTIN, test…">
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All status</option>
+        <% ['pending','accepted','rejected'].forEach(s => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="payment" class="form-select">
+        <option value="">Paid &amp; unpaid</option>
+        <option value="paid" <%= filters.payment === 'paid' ? 'selected' : '' %>>Paid</option>
+        <option value="unpaid" <%= filters.payment === 'unpaid' ? 'selected' : '' %>>Unpaid</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2"><input type="date" name="from" value="<%= filters.from %>" class="form-control" title="From date"></div>
+    <div class="col-6 col-md-2"><input type="date" name="to" value="<%= filters.to %>" class="form-control" title="To date"></div>
+    <div class="col-12 d-flex gap-2 align-items-center">
+      <button class="btn btn-sm btn-dark">Apply</button>
+      <a href="/employee/requests" class="btn btn-sm btn-outline-secondary">Clear</a>
+      <span class="text-muted small ms-2"><%= requests.length %> result(s)</span>
+    </div>
+  </form>
 
   <div class="card border-0 rounded-4 shadow-sm">
     <div class="card-body">
       <% if (requests.length === 0) { %>
-        <div class="text-muted small">No booking requests yet.</div>
+        <div class="text-muted small">No booking requests found.</div>
       <% } else { %>
       <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">

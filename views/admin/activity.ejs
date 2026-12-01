@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('../partials/head') %><title>Activity Log — Admin</title></head>
+<body class="app-bg">
+<%- include('../partials/navbar') %>
+
+<div class="container-xxl py-4">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <h4 class="fw-bold mb-0">Activity Log</h4>
+    <span class="text-muted small">Every create, edit and update, visible to admins only</span>
+  </div>
+
+  <form method="GET" class="row g-2 mb-3 align-items-end">
+    <div class="col-12 col-md-3"><input type="search" name="q" value="<%= filters.q %>" class="form-control" placeholder="Search user, action, report no., field…"></div>
+    <div class="col-6 col-md-2">
+      <select name="user" class="form-select"><option value="">All users</option>
+        <% users.forEach(u => { %><option value="<%= u._id %>" <%= filters.user === String(u._id) ? 'selected' : '' %>><%= u.name %> (<%= u.role %>)</option><% }) %>
+      </select></div>
+    <div class="col-6 col-md-2">
+      <select name="entity" class="form-select"><option value="">All records</option>
+        <% entities.forEach(e => { %><option value="<%= e %>" <%= filters.entity === e ? 'selected' : '' %>><%= e %></option><% }) %>
+      </select></div>
+    <div class="col-6 col-md-2"><input type="date" name="from" value="<%= filters.from %>" class="form-control" title="From date"></div>
+    <div class="col-6 col-md-2"><input type="date" name="to" value="<%= filters.to %>" class="form-control" title="To date"></div>
+    <div class="col-12 d-flex gap-2 align-items-center">
+      <button class="btn btn-sm btn-dark">Apply</button>
+      <a href="/admin/activity" class="btn btn-sm btn-outline-secondary">Clear</a>
+      <span class="text-muted small ms-2"><%= total %> event(s)</span>
+    </div>
+  </form>
+
+  <div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-body">
+      <% if (logs.length === 0) { %>
+        <div class="text-muted small">No activity recorded yet. Events appear here as users create and edit records.</div>
+      <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>When</th><th>User</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead>
+          <tbody>
+            <% logs.forEach(l => { %>
+            <tr>
+              <td class="small text-nowrap"><%= new Date(l.createdAt).toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) %></td>
+              <td><div class="small fw-semibold"><%= l.userName || '—' %></div><div class="text-muted text-capitalize" style="font-size:.72rem"><%= l.role %></div></td>
+              <td class="small fw-semibold"><%= l.action %></td>
+              <td><div class="small"><%= l.entity %></div><% if (l.entityLabel) { %><div class="font-monospace text-muted" style="font-size:.72rem"><%= l.entityLabel %></div><% } %></td>
+              <td class="small">
+                <% if (l.changes && l.changes.length) { %>
+                  <% l.changes.forEach(c => { %>
+                    <div><span class="text-muted"><%= c.field %>:</span> <span style="color:var(--danger)"><%= c.from || '—' %></span> → <span style="color:var(--success)"><%= c.to || '—' %></span></div>
+                  <% }) %>
+                <% } else if (l.details && l.details !== '{}') { %>
+                  <a class="text-muted" data-bs-toggle="collapse" href="#d-<%= l._id %>" role="button">details ▾</a>
+                  <div class="collapse font-monospace text-muted mt-1" id="d-<%= l._id %>" style="font-size:.7rem;word-break:break-all"><%= l.details %></div>
+                <% } else { %><span class="text-muted">—</span><% } %>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (totalPages > 1) { %>
+      <div class="d-flex gap-2 mt-3 justify-content-end flex-wrap">
+        <% for (let p = 1; p <= totalPages; p++) { %>
+          <a href="?<%= qs ? qs + '&' : '' %>page=<%= p %>" class="btn btn-sm <%= p === page ? 'btn-dark' : 'btn-outline-secondary' %>"><%= p %></a>
+        <% } %>
+      </div>
+      <% } %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

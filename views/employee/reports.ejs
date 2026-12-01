@@ -13,10 +13,30 @@
     <a href="/employee/reports/new" class="btn btn-dark btn-sm">+ New Report</a>
   </div>
 
+  <form method="GET" class="row g-2 mb-3 align-items-end">
+    <div class="col-12 col-md-4">
+      <input type="search" name="q" value="<%= filters.q %>" class="form-control" placeholder="Search report no., customer, sample…">
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All status</option>
+        <option value="NORMAL" <%= filters.status === 'NORMAL' ? 'selected' : '' %>>Normal</option>
+        <option value="NOT OK" <%= filters.status === 'NOT OK' ? 'selected' : '' %>>Not OK</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2"><input type="date" name="from" value="<%= filters.from %>" class="form-control" title="From date"></div>
+    <div class="col-6 col-md-2"><input type="date" name="to" value="<%= filters.to %>" class="form-control" title="To date"></div>
+    <div class="col-12 d-flex gap-2 align-items-center">
+      <button class="btn btn-sm btn-dark">Apply</button>
+      <a href="/employee/reports" class="btn btn-sm btn-outline-secondary">Clear</a>
+      <span class="text-muted small ms-2"><%= reports.length %> result(s)</span>
+    </div>
+  </form>
+
   <div class="card border-0 rounded-4 shadow-sm">
     <div class="card-body">
       <% if (reports.length === 0) { %>
-        <div class="text-muted small">No reports yet.</div>
+        <div class="text-muted small">No reports found.</div>
       <% } else { %>
       <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">

@@ -11,8 +11,12 @@ const TestCatalog  = require('../models/TestCatalog');
 const { buildParams, buildDistPoints, formValsFromReport, buildParamsFromCatalog } = require('../services/reportBuilder');
 const FuelType = require('../models/FuelType');
 
+const { escRe, dateRange, keepQuery } = require('../services/listFilters');
+
+const { auditWrites, diffReport } = require('../services/audit');
+
 const router = express.Router();
-router.use(verifyJWT, requireRole('employee'));
+router.use(verifyJWT, requireRole('employee'), auditWrites);
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 
@@ -42,15 +46,38 @@ router.get('/dashboard', async (req, res) => {
 
 // GET /employee/reports
 router.get('/reports', async (req, res) => {
-  const reports = await Report.find({ createdBy: req.user.id })
-    .sort({ createdAt: -1 }).lean();
-  res.render('employee/reports', { user: req.user, reports });
+  const { q = '', status = '', from = '', to = '' } = req.query;
+  const filter = { createdBy: req.user.id };
+  if (q.trim()) {
+    const rx = new RegExp(escRe(q.trim()), 'i');
+    filter.$or = [{ reportNo: rx }, { customer: rx }, { sampleName: rx }, { fuelType: rx }];
+  }
+  if (['NORMAL', 'NOT OK'].includes(status)) filter.overallStatus = status;
+  const range = dateRange(from, to);
+  if (range) filter.createdAt = range;
+
+  const reports = await Report.find(filter).sort({ createdAt: -1 }).lean();
+  res.render('employee/reports', { user: req.user, reports, filters: { q, status, from, to } });
 });
 
 // GET /employee/requests
 router.get('/requests', async (req, res) => {
-  const requests = await TestRequest.find().sort({ createdAt: -1 }).lean();
-  res.render('employee/requests', { user: req.user, requests });
+  const { q = '', status = '', payment = '', from = '', to = '' } = req.query;
+  const filter = {};
+  if (q.trim()) {
+    const rx = new RegExp(escRe(q.trim()), 'i');
+    filter.$or = [{ requestNo: rx }, { name: rx }, { company: rx }, { email: rx }, { phone: rx }, { gstNumber: rx }, { 'selectedTests.name': rx }];
+  }
+  if (['pending', 'accepted', 'rejected'].includes(status)) filter.status = status;
+  if (['paid', 'unpaid'].includes(payment)) filter.paymentStatus = payment;
+  const range = dateRange(from, to);
+  if (range) filter.createdAt = range;
+
+  const [requests, pendingCount] = await Promise.all([
+    TestRequest.find(filter).sort({ createdAt: -1 }).lean(),
+    TestRequest.countDocuments({ status: 'pending' }),
+  ]);
+  res.render('employee/requests', { user: req.user, requests, pendingCount, filters: { q, status, payment, from, to } });
 });
 
 // GET /employee/requests/:id
@@ -311,6 +338,7 @@ router.post('/reports/:id/edit', async (req, res) => {
     const { params, failCount } = buildParamsFromCatalog(b, catalogItems, fuelTypeSpecs);
     const distPoints = buildDistPoints(b);
 
+    const before = existing.toObject();
     existing.customer         = customerName || '—';
     existing.sampleName       = b.sampleName || 'DIESEL';
     existing.fuelType         = b.fuelType || 'BS-VI Diesel (10 ppm)';
@@ -324,6 +352,7 @@ router.post('/reports/:id/edit', async (req, res) => {
     existing.failCount        = failCount;
     existing.overallStatus    = failCount === 0 ? 'NORMAL' : 'NOT OK';
     await existing.save();
+    req.auditChanges = diffReport(before, existing.toObject());
 
     res.redirect(`/employee/reports/${req.params.id}`);
   } catch (err) {

@@ -10,8 +10,15 @@ const { buildParamsFromCatalog, buildDistPoints, formValsFromReport } = require(
 const { renderReportToPDF, renderInvoiceToPDF } = require('../services/pdfService');
 const { sendBookingAcceptedEmail, sendReportToCustomerEmail, sendWhatsAppBookingAccepted, sendWhatsAppReportReady } = require('../services/emailService');
 
+const { escRe, dateRange, keepQuery } = require('../services/listFilters');
+
+const { auditWrites, diffReport } = require('../services/audit');
+
+const AuditLog = require('../models/AuditLog');
+const { parseRange, matchFor, getAccounts } = require('../services/accounts');
+
 const router = express.Router();
-router.use(verifyJWT, requireRole('admin'));
+router.use(verifyJWT, requireRole('admin'), auditWrites);
 
 // GET /admin/dashboard
 router.get('/dashboard', async (req, res) => {
@@ -32,8 +39,11 @@ router.get('/dashboard', async (req, res) => {
   counts.forEach(c => { countMap[String(c._id)] = c.n; });
   employees.forEach(e => { e.reportCount = countMap[String(e._id)] || 0; });
 
+  const acc = await getAccounts(parseRange(req.query));
+
   res.render('admin/dashboard', {
     user: req.user,
+    acc,
     employees,
     totalReports,
     totalCustomers,
@@ -107,6 +117,58 @@ function similarGroups(customers) {
   return Object.values(groups).filter(g => g.length > 1);
 }
 
+// GET /admin/accounts
+router.get('/accounts', async (req, res) => {
+  const filters = parseRange(req.query);
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = 25;
+  const match = matchFor(filters);
+  const q = (req.query.q || '').trim();
+  if (q) {
+    const rx = new RegExp(escRe(q), 'i');
+    match.$or = [{ requestNo: rx }, { name: rx }, { company: rx }, { gstNumber: rx }];
+  }
+  const [acc, rows, total] = await Promise.all([
+    getAccounts(filters),
+    TestRequest.find(match).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    TestRequest.countDocuments(match),
+  ]);
+  res.render('admin/accounts', {
+    user: req.user, acc, rows, total, page, q,
+    totalPages: Math.ceil(total / limit),
+    qs: keepQuery({ from: filters.from, to: filters.to, payment: filters.payment, q }),
+  });
+});
+
+// GET /admin/activity  — audit log of every edit / update
+router.get('/activity', async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = 30;
+  const { q = '', user = '', entity = '', from = '', to = '' } = req.query;
+  const filter = {};
+  if (q.trim()) {
+    const rx = new RegExp(escRe(q.trim()), 'i');
+    filter.$or = [{ userName: rx }, { action: rx }, { entity: rx }, { entityLabel: rx }, { 'changes.field': rx }];
+  }
+  if (/^[a-f0-9]{24}$/i.test(user)) filter.user = user;
+  if (entity) filter.entity = entity;
+  const range = dateRange(from, to);
+  if (range) filter.createdAt = range;
+
+  const [logs, total, users, entities] = await Promise.all([
+    AuditLog.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    AuditLog.countDocuments(filter),
+    User.find({}, 'name role').sort({ name: 1 }).lean(),
+    AuditLog.distinct('entity'),
+  ]);
+  res.render('admin/activity', {
+    user: req.user, logs, total, page, users, entities,
+    totalPages: Math.ceil(total / limit),
+    filters: { q, user, entity, from, to },
+    qs: keepQuery(req.query),
+  });
+});
+
 // GET /admin/customers
 router.get('/customers', async (req, res) => {
   const customers = await Customer.find().sort({ name: 1 }).lean();
@@ -131,17 +193,6 @@ router.post('/customers/merge', async (req, res) => {
   res.redirect('/admin/customers?merged=' + names.length);
 });
 
-// ── List filters (search + dropdowns), shared by reports and requests ───────
-const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function dateRange(from, to) {
-  const r = {};
-  if (from) r.$gte = new Date(from);
-  if (to)   { const d = new Date(to); d.setHours(23, 59, 59, 999); r.$lte = d; }
-  return Object.keys(r).length ? r : null;
-}
-const keepQuery = q => Object.entries(q).filter(([k, v]) => k !== 'page' && v).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
-
-// GET /admin/reports
 router.get('/reports', async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = 20;
@@ -234,6 +285,7 @@ router.post('/reports/:id/edit', async (req, res) => {
     const report = await Report.findById(req.params.id);
     if (!report) return res.status(404).render('error', { message: 'Report not found.' });
 
+    const before = report.toObject();
     report.customer         = customerName || '—';
     report.sampleName       = b.sampleName || 'DIESEL';
     report.fuelType         = b.fuelType || 'BS-VI Diesel (10 ppm)';
@@ -247,6 +299,7 @@ router.post('/reports/:id/edit', async (req, res) => {
     report.failCount        = failCount;
     report.overallStatus    = failCount === 0 ? 'NORMAL' : 'NOT OK';
     await report.save();
+    req.auditChanges = diffReport(before, report.toObject());
 
     res.redirect(`/admin/reports/${req.params.id}`);
   } catch (err) {

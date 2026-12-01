@@ -1,0 +1,106 @@
+<%# locals: acc, action (form target), full (show all charts), uid (unique id for chart canvases) %>
+<% const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN'); const k = acc.kpi; const f = acc.filters; %>
+
+<form method="GET" action="<%= action %>" class="row g-2 mb-3 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">From</label><input type="date" name="from" value="<%= f.from %>" class="form-control"></div>
+  <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">To</label><input type="date" name="to" value="<%= f.to %>" class="form-control"></div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small text-muted mb-1">Payment</label>
+    <select name="payment" class="form-select">
+      <option value="">Paid &amp; unpaid</option>
+      <option value="paid" <%= f.payment === 'paid' ? 'selected' : '' %>>Paid</option>
+      <option value="unpaid" <%= f.payment === 'unpaid' ? 'selected' : '' %>>Unpaid</option>
+    </select>
+  </div>
+  <div class="col-6 col-md-4 d-flex gap-2">
+    <button class="btn btn-sm btn-dark">Apply</button>
+    <a href="<%= action %>" class="btn btn-sm btn-outline-secondary">Last 30 days</a>
+  </div>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+    <div class="text-muted small">Total sales</div><div class="fs-3 fw-bold"><%= inr(k.total) %></div>
+    <div class="text-muted small"><%= k.count %> invoice(s) · avg <%= inr(k.avg) %></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+    <div class="text-muted small">Paid</div><div class="fs-3 fw-bold" style="color:var(--success)"><%= inr(k.paid) %></div>
+    <div class="text-muted small"><%= k.paidCount %> invoice(s) · <%= k.collectedPct %>% collected</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+    <div class="text-muted small">Unpaid</div><div class="fs-3 fw-bold" style="color:var(--warning)"><%= inr(k.unpaid) %></div>
+    <div class="text-muted small"><%= k.unpaidCount %> invoice(s) outstanding</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+    <div class="text-muted small">GST (18%)</div><div class="fs-3 fw-bold"><%= inr(k.gst) %></div>
+    <div class="text-muted small">Excl. GST <%= inr(k.subtotal) %> · Pending requests <%= inr(k.pendingAmount) %></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-<%= full ? 8 : 12 %>">
+    <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+      <div class="fw-semibold mb-2">Sales <%= acc.monthly ? 'per month' : 'per day' %> <span class="text-muted small fw-normal">paid vs unpaid, incl. GST</span></div>
+      <div style="position:relative;height:<%= full ? 280 : 200 %>px"><canvas id="chSales-<%= uid %>"></canvas></div>
+    </div>
+  </div>
+  <% if (full) { %>
+  <div class="col-lg-4">
+    <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+      <div class="fw-semibold mb-2">Collection</div>
+      <div style="position:relative;height:280px"><canvas id="chPay-<%= uid %>"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+      <div class="fw-semibold mb-2">Top customers <span class="text-muted small fw-normal">by sales</span></div>
+      <div style="position:relative;height:300px"><canvas id="chCust-<%= uid %>"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+      <div class="fw-semibold mb-2">Top tests <span class="text-muted small fw-normal">by revenue (excl. GST)</span></div>
+      <div style="position:relative;height:300px"><canvas id="chTest-<%= uid %>"></canvas></div>
+    </div>
+  </div>
+  <% } %>
+</div>
+
+<script type="application/json" id="accData-<%= uid %>"><%- JSON.stringify(acc).replace(/</g, '\\u003c') %></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var acc = JSON.parse(document.getElementById('accData-<%= uid %>').textContent), uid = '<%= uid %>', full = <%= full ? 'true' : 'false' %>;
+  var css = getComputedStyle(document.documentElement);
+  var v = function (n) { return css.getPropertyValue(n).trim(); };
+  var green = v('--success'), amber = v('--warning'), red = v('--brand-highlight'), muted = v('--text-muted'), grid = v('--border');
+  Chart.defaults.color = muted; Chart.defaults.font.family = v('--font-body');
+  var inr = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
+  var money = { ticks: { callback: function (x) { return x >= 1000 ? (x / 1000) + 'k' : x; } }, grid: { color: grid } };
+  var tip = { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + inr(c.parsed.y != null && c.indexAxis !== 'y' ? c.parsed.y : c.parsed.x); } } };
+
+  new Chart(document.getElementById('chSales-' + uid), {
+    type: 'bar',
+    data: { labels: acc.series.labels, datasets: [
+      { label: 'Paid', data: acc.series.paid, backgroundColor: green, borderRadius: 3, stack: 's' },
+      { label: 'Unpaid', data: acc.series.unpaid, backgroundColor: amber, borderRadius: 3, stack: 's' } ] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: tip },
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: Object.assign({ stacked: true, beginAtZero: true }, money) } }
+  });
+  if (!full) return;
+
+  new Chart(document.getElementById('chPay-' + uid), {
+    type: 'doughnut',
+    data: { labels: ['Paid', 'Unpaid'], datasets: [{ data: [acc.kpi.paid, acc.kpi.unpaid], backgroundColor: [green, amber], borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + inr(c.parsed); } } } } }
+  });
+  var hbar = function (id, rows, label, color) {
+    new Chart(document.getElementById(id + '-' + uid), {
+      type: 'bar',
+      data: { labels: rows.map(function (r) { return r.name.length > 28 ? r.name.slice(0, 27) + '…' : r.name; }),
+        datasets: [{ label: label, data: rows.map(function (r) { return r.total; }), backgroundColor: color, borderRadius: 3 }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip },
+        scales: { x: Object.assign({ beginAtZero: true }, money), y: { grid: { display: false } } } }
+    });
+  };
+  hbar('chCust', acc.topCustomers, 'Sales', red);
+  hbar('chTest', acc.topTests, 'Revenue', red);
+})();
+</script>

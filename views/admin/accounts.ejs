@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('../partials/head') %><title>Accounts — Admin</title></head>
+<body class="app-bg">
+<%- include('../partials/navbar') %>
+
+<div class="container-xxl py-4">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <h4 class="fw-bold mb-0">Accounts</h4>
+    <span class="text-muted small">Sales from accepted booking requests</span>
+  </div>
+
+  <%- include('../partials/accounts-summary', { acc, action: '/admin/accounts', full: true, uid: 'acct' }) %>
+
+  <div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-body">
+      <form method="GET" action="/admin/accounts" class="d-flex gap-2 mb-3">
+        <input type="hidden" name="from" value="<%= acc.filters.from %>">
+        <input type="hidden" name="to" value="<%= acc.filters.to %>">
+        <input type="hidden" name="payment" value="<%= acc.filters.payment %>">
+        <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Search invoices by request no., customer, company, GSTIN…">
+        <button class="btn btn-sm btn-dark">Search</button>
+        <span class="text-muted small align-self-center text-nowrap"><%= total %> invoice(s)</span>
+      </form>
+      <% if (rows.length === 0) { %>
+        <div class="text-muted small">No invoices in this range.</div>
+      <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light"><tr>
+            <th>Req No.</th><th>Customer</th><th>Date</th><th class="text-end">Subtotal</th><th class="text-end">GST</th><th class="text-end">Total</th><th>Payment</th><th></th>
+          </tr></thead>
+          <tbody>
+            <% rows.forEach(r => { %>
+            <tr>
+              <td class="font-monospace small"><%= r.requestNo %></td>
+              <td><div class="small fw-semibold"><%= r.name %></div><% if (r.company) { %><div class="text-muted" style="font-size:.75rem"><%= r.company %></div><% } %></td>
+              <td class="small"><%= new Date(r.createdAt).toLocaleDateString('en-IN') %></td>
+              <td class="text-end small">₹<%= (r.subtotal || 0).toLocaleString('en-IN') %></td>
+              <td class="text-end small text-muted">₹<%= (r.gstAmount || 0).toLocaleString('en-IN') %></td>
+              <td class="text-end fw-semibold">₹<%= (r.totalAmount || 0).toLocaleString('en-IN') %></td>
+              <td><span class="badge <%= r.paymentStatus === 'paid' ? 'bg-success' : 'bg-warning text-dark' %>"><%= r.paymentStatus === 'paid' ? 'Paid' : 'Unpaid' %></span></td>
+              <td><a href="/admin/requests/<%= r._id %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (totalPages > 1) { %>
+      <div class="d-flex gap-2 mt-3 justify-content-end flex-wrap">
+        <% for (let p = 1; p <= totalPages; p++) { %>
+          <a href="?<%= qs ? qs + '&' : '' %>page=<%= p %>" class="btn btn-sm <%= p === page ? 'btn-dark' : 'btn-outline-secondary' %>"><%= p %></a>
+        <% } %>
+      </div>
+      <% } %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

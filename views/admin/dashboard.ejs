@@ -37,6 +37,13 @@
     </div>
   </div>
 
+  <!-- Accounts summary -->
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <h5 class="fw-bold mb-0">Accounts</h5>
+    <a href="/admin/accounts?from=<%= acc.filters.from %>&to=<%= acc.filters.to %>&payment=<%= acc.filters.payment %>" class="btn btn-sm btn-outline-secondary">Open accounts →</a>
+  </div>
+  <%- include('../partials/accounts-summary', { acc, action: '/admin/dashboard', full: false, uid: 'dash' }) %>
+
   <!-- Employee data (opens when the Employees card is clicked) -->
   <div class="collapse mb-4" id="employeePanel">
     <div class="card border-0 rounded-4 shadow-sm">
