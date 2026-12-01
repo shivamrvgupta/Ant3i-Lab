@@ -300,20 +300,25 @@ router.post('/reports/:id/edit', async (req, res) => {
     }
 
     const activeCodes  = [].concat(b.activeCodes || []).filter(Boolean);
-    const catalogItems = await TestCatalog.find(
-      activeCodes.length ? { code: { $in: activeCodes } } : { isActive: true }
-    ).sort({ code: 1 }).lean();
+    const [catalogItems, ftDoc] = await Promise.all([
+      TestCatalog.find(
+        activeCodes.length ? { code: { $in: activeCodes } } : { isActive: true }
+      ).sort({ code: 1 }).lean(),
+      FuelType.findOne({ name: b.fuelType }).lean(),
+    ]);
 
-    const { params, failCount } = buildParamsFromCatalog(b, catalogItems);
+    const fuelTypeSpecs = FuelType.toSpecsMap(ftDoc ? ftDoc.specs : []);
+    const { params, failCount } = buildParamsFromCatalog(b, catalogItems, fuelTypeSpecs);
     const distPoints = buildDistPoints(b);
 
     existing.customer         = customerName || '—';
     existing.sampleName       = b.sampleName || 'DIESEL';
+    existing.fuelType         = b.fuelType || 'BS-VI Diesel (10 ppm)';
     existing.reportDate       = new Date(b.reportDate);
     existing.dateReceived     = b.dateReceived ? new Date(b.dateReceived) : new Date(b.reportDate);
     existing.sampleId         = (b.sampleId || '').trim();
     existing.packingCondition = (b.packingCondition || '').trim();
-    existing.specStd          = b.specStd || 'IS 1460:2017 (BS-VI)';
+    existing.specStd          = (ftDoc ? ftDoc.standardRef : null) || b.specStd || 'IS 1460:2017 (BS-VI)';
     existing.params           = params;
     existing.distPoints       = distPoints;
     existing.failCount        = failCount;
