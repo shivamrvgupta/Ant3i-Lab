@@ -1,17 +1,30 @@
 <nav class="navbar navbar-dark bg-dark px-3 py-2 d-print-none">
-  <span class="navbar-brand d-flex align-items-center gap-2 mb-0">
-    <span class="wordmark">ANT3i<small>LABS</small></span>
-  </span>
+  <span class="navbar-brand d-flex align-items-center gap-2 mb-0"><span class="wordmark">ANT3i<small>LABS</small></span></span>
   <div class="d-flex align-items-center gap-3">
-    <span class="text-white-50 small"><%= user.name %> &nbsp;·&nbsp; <span class="badge bg-secondary"><%= user.role %></span></span>
-    <button type="button" class="btn btn-sm btn-outline-light theme-toggle" id="themeToggle" aria-label="Toggle theme">◐</button>
-    <a href="/logout" class="btn btn-sm btn-outline-light">Logout</a>
+    <div class="theme-pill" role="group" aria-label="Theme">
+      <button type="button" data-t="dark">Dark</button>
+      <button type="button" data-t="light">Light</button>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="user-avatar"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span>
+      <span class="lh-sm d-none d-sm-block">
+        <span class="d-block small fw-semibold" style="color:var(--text-strong)"><%= user.name %></span>
+        <span class="d-block text-capitalize" style="font-size:11px;color:var(--text-muted)"><%= user.role %></span>
+      </span>
+    </div>
+    <a href="/logout" class="btn btn-sm btn-outline-light logout-btn" title="Logout" aria-label="Logout">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    </a>
   </div>
 </nav>
 <script>
-  document.getElementById("themeToggle").addEventListener("click", function () {
-    var n = document.documentElement.getAttribute("data-bs-theme") === "light" ? "dark" : "light";
-    document.documentElement.setAttribute("data-bs-theme", n);
-    localStorage.setItem("ant3i-theme", n);
-  });
+  (function () {
+    var root = document.documentElement, btns = document.querySelectorAll('.theme-pill button');
+    function paint() { btns.forEach(function (b) { b.classList.toggle('active', b.dataset.t === root.getAttribute('data-bs-theme')); }); }
+    btns.forEach(function (b) { b.addEventListener('click', function () {
+      root.setAttribute('data-bs-theme', b.dataset.t); localStorage.setItem('ant3i-theme', b.dataset.t); paint();
+    }); });
+    paint();
+  })();
 </script>
+<% if (user && user.role === 'admin') { %><%- include('admin-sidebar') %><% } %>

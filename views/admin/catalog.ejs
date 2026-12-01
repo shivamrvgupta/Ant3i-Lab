@@ -67,7 +67,7 @@
                   <%= t.isActive ? 'Active' : 'Inactive' %>
                 </span>
               </td>
-              <td class="d-flex gap-1">
+              <td><div class="d-flex gap-1">
                 <button class="btn btn-sm btn-outline-secondary"
                   data-bs-toggle="modal" data-bs-target="#editModal"
                   data-id="<%= t._id %>"
@@ -75,13 +75,13 @@
                   data-method="<%= t.method %>"
                   data-testingtype="<%= t.testingType %>"
                   data-rate="<%= t.rate %>"
-                  data-fields="<%- JSON.stringify(t.fields || []) %>">Edit</button>
+                  data-fields="<%= JSON.stringify(t.fields || []) %>">Edit</button>
                 <form method="POST" action="/admin/catalog/<%= t._id %>/toggle" style="display:inline">
                   <button class="btn btn-sm <%= t.isActive ? 'btn-outline-danger' : 'btn-outline-success' %>" type="submit">
                     <%= t.isActive ? 'Deactivate' : 'Activate' %>
                   </button>
                 </form>
-              </td>
+              </div></td>
             </tr>
             <% }) %>
           </tbody>
@@ -197,6 +197,10 @@
 <script>
 let addCount = 0;
 let editCount = 0;
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
 
 function fieldRowHTML(prefix, idx, f) {
   f = f || {};

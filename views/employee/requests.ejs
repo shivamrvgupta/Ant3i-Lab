@@ -56,7 +56,7 @@
                   r.status === 'accepted' ? 'bg-success' : 'bg-danger'
                 %>"><%= r.status.charAt(0).toUpperCase() + r.status.slice(1) %></span>
               </td>
-              <td class="d-flex gap-1 flex-wrap">
+              <td><div class="d-flex gap-1 flex-wrap">
                 <% if (r.status === 'pending') { %>
                   <form method="POST" action="/employee/requests/<%= r._id %>/accept" style="display:inline">
                     <button class="btn btn-sm btn-success" type="submit">Accept &amp; Create Report</button>
@@ -70,7 +70,7 @@
                   <a href="/employee/reports/new?from=<%= r._id %>" class="btn btn-sm btn-outline-dark">Create Report</a>
                 <% } %>
                 <a href="/employee/requests/<%= r._id %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a>
-              </td>
+              </div></td>
             </tr>
             <% }) %>
           </tbody>

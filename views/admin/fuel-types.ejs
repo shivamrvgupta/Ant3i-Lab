@@ -61,19 +61,19 @@
                   <%= ft.isActive ? 'Active' : 'Inactive' %>
                 </span>
               </td>
-              <td class="d-flex gap-1">
+              <td><div class="d-flex gap-1">
                 <button class="btn btn-sm btn-outline-secondary"
                   data-bs-toggle="modal" data-bs-target="#editModal"
                   data-id="<%= ft._id %>"
                   data-name="<%= ft.name %>"
                   data-standardref="<%= ft.standardRef %>"
-                  data-specs="<%- JSON.stringify(ft.specs || []) %>">Edit</button>
+                  data-specs="<%= JSON.stringify(ft.specs || []) %>">Edit</button>
                 <form method="POST" action="/admin/fuel-types/<%= ft._id %>/toggle" style="display:inline">
                   <button class="btn btn-sm <%= ft.isActive ? 'btn-outline-danger' : 'btn-outline-success' %>" type="submit">
                     <%= ft.isActive ? 'Deactivate' : 'Activate' %>
                   </button>
                 </form>
-              </td>
+              </div></td>
             </tr>
             <% }) %>
           </tbody>

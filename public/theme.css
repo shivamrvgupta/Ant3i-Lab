@@ -260,3 +260,12 @@ code, pre, .font-monospace { font-family: var(--font-mono); }
 /* Wordmark in the top bar */
 .wordmark { font-family: var(--font-head); font-weight: 800; font-size: 24px; letter-spacing: -.02em; line-height: 1; color: var(--text-strong); }
 .wordmark small { font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: .18em; color: var(--brand-highlight); margin-left: 6px; }
+
+/* Theme pill, user chip, logout icon (top bar) */
+.theme-pill { display: inline-flex; padding: 4px; border-radius: var(--radius-pill); background: var(--fill-1); border: 1px solid var(--border); }
+.theme-pill button { border: 0; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: var(--radius-pill); transition: all .25s var(--ease); }
+.theme-pill button.active { background: var(--gradient-button); color: var(--brand-on-primary); }
+.user-avatar { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--brand-highlight); background: var(--brand-primary-soft); border: 1px solid var(--brand-ring); }
+.logout-btn { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
+/* Flat top bar, like the sidebar */
+.navbar.bg-dark { background: var(--bg-alt) !important; backdrop-filter: none; -webkit-backdrop-filter: none; }

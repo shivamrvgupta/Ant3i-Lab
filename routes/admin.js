@@ -131,22 +131,48 @@ router.post('/customers/merge', async (req, res) => {
   res.redirect('/admin/customers?merged=' + names.length);
 });
 
+// ── List filters (search + dropdowns), shared by reports and requests ───────
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function dateRange(from, to) {
+  const r = {};
+  if (from) r.$gte = new Date(from);
+  if (to)   { const d = new Date(to); d.setHours(23, 59, 59, 999); r.$lte = d; }
+  return Object.keys(r).length ? r : null;
+}
+const keepQuery = q => Object.entries(q).filter(([k, v]) => k !== 'page' && v).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+
 // GET /admin/reports
 router.get('/reports', async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = 20;
   const skip = (page - 1) * limit;
+  const { q = '', status = '', employee = '', from = '', to = '' } = req.query;
 
-  const [reports, total] = await Promise.all([
-    Report.find().sort({ createdAt: -1 }).skip(skip).limit(limit).populate('createdBy', 'name').lean(),
-    Report.countDocuments(),
+  const filter = {};
+  if (q.trim()) {
+    const rx = new RegExp(escRe(q.trim()), 'i');
+    filter.$or = [{ reportNo: rx }, { customer: rx }, { sampleName: rx }, { fuelType: rx }];
+  }
+  if (['NORMAL', 'NOT OK'].includes(status)) filter.overallStatus = status;
+  if (/^[a-f0-9]{24}$/i.test(employee)) filter.createdBy = employee;
+  const range = dateRange(from, to);
+  if (range) filter.createdAt = range;
+
+  const [reports, total, employees] = await Promise.all([
+    Report.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).populate('createdBy', 'name').lean(),
+    Report.countDocuments(filter),
+    User.find({ role: 'employee' }, 'name').sort({ name: 1 }).lean(),
   ]);
 
   res.render('admin/reports', {
     user: req.user,
     reports,
     page,
+    total,
     totalPages: Math.ceil(total / limit),
+    employees,
+    filters: { q, status, employee, from, to },
+    qs: keepQuery(req.query),
   });
 });
 
@@ -328,15 +354,32 @@ router.get('/requests', async (req, res) => {
   const page  = Math.max(1, parseInt(req.query.page) || 1);
   const limit = 20;
   const skip  = (page - 1) * limit;
-  const [requests, total] = await Promise.all([
-    TestRequest.find().sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-    TestRequest.countDocuments(),
+  const { q = '', status = '', payment = '', from = '', to = '' } = req.query;
+
+  const filter = {};
+  if (q.trim()) {
+    const rx = new RegExp(escRe(q.trim()), 'i');
+    filter.$or = [{ requestNo: rx }, { name: rx }, { company: rx }, { email: rx }, { phone: rx }, { gstNumber: rx }, { 'selectedTests.name': rx }];
+  }
+  if (['pending', 'accepted', 'rejected'].includes(status)) filter.status = status;
+  if (['paid', 'unpaid'].includes(payment)) filter.paymentStatus = payment;
+  const range = dateRange(from, to);
+  if (range) filter.createdAt = range;
+
+  const [requests, total, pendingCount] = await Promise.all([
+    TestRequest.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    TestRequest.countDocuments(filter),
+    TestRequest.countDocuments({ status: 'pending' }),
   ]);
   res.render('admin/requests', {
     user: req.user,
     requests,
     page,
+    total,
+    pendingCount,
     totalPages: Math.ceil(total / limit),
+    filters: { q, status, payment, from, to },
+    qs: keepQuery(req.query),
   });
 });
 

@@ -141,6 +141,7 @@
       <button onclick="window.print()" class="btn btn-sm btn-outline-light">Print / PDF</button>
     </div>
   </nav>
+  <% if (user && user.role === 'admin') { %><%- include('partials/admin-sidebar') %><% } %>
   <script>
     document.getElementById("themeToggle").addEventListener("click", function () {
       var n = document.documentElement.getAttribute("data-bs-theme") === "light" ? "dark" : "light";
