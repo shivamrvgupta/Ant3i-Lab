@@ -1,9 +1,17 @@
 <nav class="navbar navbar-dark bg-dark px-3 py-2 d-print-none">
   <span class="navbar-brand d-flex align-items-center gap-2 mb-0">
-    <img src="/logo.png" alt="Logo" style="height:32px;width:auto;object-fit:contain" />
+    <span class="wordmark">ANT3i<small>LABS</small></span>
   </span>
   <div class="d-flex align-items-center gap-3">
     <span class="text-white-50 small"><%= user.name %> &nbsp;·&nbsp; <span class="badge bg-secondary"><%= user.role %></span></span>
+    <button type="button" class="btn btn-sm btn-outline-light theme-toggle" id="themeToggle" aria-label="Toggle theme">◐</button>
     <a href="/logout" class="btn btn-sm btn-outline-light">Logout</a>
   </div>
 </nav>
+<script>
+  document.getElementById("themeToggle").addEventListener("click", function () {
+    var n = document.documentElement.getAttribute("data-bs-theme") === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-bs-theme", n);
+    localStorage.setItem("ant3i-theme", n);
+  });
+</script>

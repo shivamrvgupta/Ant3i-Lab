@@ -22,10 +22,11 @@
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card border-0 rounded-4 shadow-sm text-center py-3">
+      <a href="#employeePanel" role="button" data-bs-toggle="collapse" aria-expanded="false" aria-controls="employeePanel"
+         class="card border-0 rounded-4 shadow-sm text-center py-3 text-decoration-none">
         <div class="fs-2 fw-bold"><%= totalEmployees %></div>
-        <div class="text-muted small">Employees</div>
-      </div>
+        <div class="text-muted small">Employees ▾</div>
+      </a>
     </div>
     <div class="col-6 col-md-3">
       <a href="/admin/requests" class="card border-0 rounded-4 shadow-sm text-center py-3 text-decoration-none
@@ -33,6 +34,34 @@
         <div class="fs-2 fw-bold"><%= pendingRequests %></div>
         <div class="small <%= pendingRequests > 0 ? 'text-dark fw-semibold' : 'text-muted' %>">Pending Requests</div>
       </a>
+    </div>
+  </div>
+
+  <!-- Employee data (opens when the Employees card is clicked) -->
+  <div class="collapse mb-4" id="employeePanel">
+    <div class="card border-0 rounded-4 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">Employees (<%= employees.length %>)</h6>
+        <% if (employees.length === 0) { %>
+          <div class="text-muted small">No employees yet.</div>
+        <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Status</th><th class="text-end">Reports</th></tr></thead>
+            <tbody>
+              <% employees.forEach(e => { %>
+              <tr>
+                <td><%= e.name %></td>
+                <td class="small text-muted"><%= e.email %></td>
+                <td class="small"><%= e.isActive === false ? 'Inactive' : 'Active' %></td>
+                <td class="text-end fw-semibold"><%= e.reportCount %></td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </div>
     </div>
   </div>
 

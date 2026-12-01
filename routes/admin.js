@@ -24,8 +24,17 @@ router.get('/dashboard', async (req, res) => {
     TestRequest.find().sort({ createdAt: -1 }).limit(10).lean(),
   ]);
 
+  const [employees, counts] = await Promise.all([
+    User.find({ role: 'employee' }, 'name email isActive').sort({ name: 1 }).lean(),
+    Report.aggregate([{ $group: { _id: '$createdBy', n: { $sum: 1 } } }]),
+  ]);
+  const countMap = {};
+  counts.forEach(c => { countMap[String(c._id)] = c.n; });
+  employees.forEach(e => { e.reportCount = countMap[String(e._id)] || 0; });
+
   res.render('admin/dashboard', {
     user: req.user,
+    employees,
     totalReports,
     totalCustomers,
     totalEmployees,
@@ -66,10 +75,60 @@ router.post('/employees/:id/toggle', async (req, res) => {
   res.redirect('/admin/employees');
 });
 
+// ── Similar-customer detection ──────────────────────────────────────────────
+const normFull = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const normCore = n => n.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\b(pvt|private|ltd|limited)\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function similarGroups(customers) {
+  const parent = customers.map((_, i) => i);
+  const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const full = customers.map(c => normFull(c.name));
+  const core = customers.map(c => normCore(c.name));
+  for (let i = 0; i < customers.length; i++) {
+    for (let j = i + 1; j < customers.length; j++) {
+      const maxLen = Math.max(full[i].length, full[j].length) || 1;
+      const similar = full[i] === full[j]
+        || (core[i].length >= 4 && core[i] === core[j])
+        || (1 - lev(full[i], full[j]) / maxLen >= 0.88);
+      if (similar) parent[find(i)] = find(j);
+    }
+  }
+  const groups = {};
+  customers.forEach((c, i) => (groups[find(i)] = groups[find(i)] || []).push(c));
+  return Object.values(groups).filter(g => g.length > 1);
+}
+
 // GET /admin/customers
 router.get('/customers', async (req, res) => {
   const customers = await Customer.find().sort({ name: 1 }).lean();
-  res.render('admin/customers', { user: req.user, customers });
+  const reps = await Report.find({}, 'reportNo customer sampleName reportDate overallStatus').sort({ reportDate: -1 }).lean();
+  const reportsByCustomer = {};
+  reps.forEach(r => (reportsByCustomer[(r.customer || '').toLowerCase()] = reportsByCustomer[(r.customer || '').toLowerCase()] || []).push(r));
+  res.render('admin/customers', { user: req.user, customers, groups: similarGroups(customers), merged: req.query.merged, reportsByCustomer });
+});
+
+// POST /admin/customers/merge  { keepId, mergeIds[] }
+router.post('/customers/merge', async (req, res) => {
+  const keepId = req.body.keepId;
+  const mergeIds = [].concat(req.body.mergeIds || []).filter(id => id && id !== keepId);
+  const keep = await Customer.findById(keepId);
+  if (!keep || !mergeIds.length) return res.redirect('/admin/customers');
+  const dupes = await Customer.find({ _id: { $in: mergeIds } });
+  const names = dupes.map(d => d.name);
+  if (names.length) {
+    await Report.updateMany({ customer: { $in: names } }, { $set: { customer: keep.name } });
+    await Customer.deleteMany({ _id: { $in: dupes.map(d => d._id) } });
+  }
+  res.redirect('/admin/customers?merged=' + names.length);
 });
 
 // GET /admin/reports

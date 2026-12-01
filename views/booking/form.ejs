@@ -6,6 +6,8 @@
   <title>Book a Test — ANT 3I Lab</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <script>document.documentElement.setAttribute("data-bs-theme", localStorage.getItem("ant3i-theme") || "dark");</script>
   <style>
     .test-card { cursor:pointer; transition:border-color .15s,background .15s; }
     .test-card:hover { border-color:#6b7280 !important; }
@@ -22,7 +24,7 @@
 <!-- Simple navbar for public pages -->
 <nav class="navbar navbar-dark bg-dark px-3 py-2">
   <span class="navbar-brand d-flex align-items-center gap-2">
-    <img src="/logo.png" alt="ANT 3I Lab" style="height:32px;object-fit:contain" />
+    <span class="wordmark">ANT3i<small>LABS</small></span>
     <span class="small text-white-50">Book a Test</span>
   </span>
   <a href="/login" class="btn btn-sm btn-outline-light">Staff Login</a>

@@ -2,16 +2,55 @@
 <html lang="en">
 <head>
   <%- include('../partials/head') %>
-  <title>Login — Lab Reports</title>
+  <title>Sign in · Ant3i Lab</title>
+  <style>
+    .login-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 28px 56px; }
+    .wordmark { font-family: var(--font-head); font-weight: 800; font-size: 26px; letter-spacing: -.02em; color: var(--text-strong); }
+    .wordmark small { font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: .18em; color: var(--brand-highlight); margin-left: 6px; }
+    .theme-pill { display: inline-flex; padding: 4px; border-radius: var(--radius-pill); background: var(--gradient-glass); border: 1px solid var(--border); backdrop-filter: var(--glass-filter); }
+    .theme-pill button { border: 0; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: var(--radius-pill); transition: all .25s var(--ease); }
+    .theme-pill button.active { background: var(--gradient-button); color: var(--brand-on-primary); }
+    .login-wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 48px; max-width: 1180px; margin: 0 auto; padding: 100px 32px 48px; }
+    .chip-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--live); background: var(--live-soft); padding: 4px 10px; border-radius: var(--radius-pill); }
+    .chip-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+    .hero h1 { font-weight: 800; font-size: clamp(40px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -.03em; margin: 18px 0 16px; }
+    .hero h1 span { color: var(--brand-highlight); }
+    .hero p { color: var(--text-muted); max-width: 430px; font-size: 15px; line-height: 1.6; }
+    .hero img { width: 300px; max-width: 70%; margin-top: 26px; filter: drop-shadow(0 24px 30px rgba(0,0,0,.45)); }
+    .login-card { position: relative; padding: 36px; border-radius: var(--radius-lg); background: var(--gradient-card); box-shadow: var(--shadow); max-width: 440px; width: 100%; justify-self: center; }
+    .login-card::before { content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; background: var(--gradient-frame); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+    .login-card h2 { font-weight: 800; font-size: 26px; margin-bottom: 6px; }
+    .login-card label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+    .login-card .form-control { padding: 14px 16px; }
+    .login-card .btn { padding: 13px; border-radius: var(--radius-pill); }
+    @media (max-width: 860px) {
+      .login-wrap { grid-template-columns: 1fr; padding-top: 110px; }
+      .login-top { padding: 20px 24px; }
+      .hero img { display: none; }
+    }
+  </style>
 </head>
-<body class="app-bg d-flex align-items-center justify-content-center" style="min-height:100vh">
+<body class="app-bg">
 
-  <div class="card shadow border-0 rounded-4" style="width:100%;max-width:400px">
-    <div class="card-body p-4">
-      <div class="text-center mb-4">
-        <img src="/logo.png" alt="Logo" style="height:56px;width:auto;object-fit:contain;margin-bottom:10px" /><br>
-        <div class="text-muted small">Sign in to continue</div>
-      </div>
+  <div class="login-top">
+    <div class="wordmark">ANT3i<small>LABS</small></div>
+    <div class="theme-pill" role="group" aria-label="Theme">
+      <button type="button" data-t="dark">Dark</button>
+      <button type="button" data-t="light">Light</button>
+    </div>
+  </div>
+
+  <main class="login-wrap">
+    <section class="hero">
+      <span class="chip-live">Live lab reports</span>
+      <h1>Every sample,<br><span>accounted for.</span></h1>
+      <p>Test reports, customers and booking requests for your fuel lab, in one place.</p>
+      <img src="/ant.png" alt="Ant3i mascot" />
+    </section>
+
+    <section class="login-card">
+      <h2>Sign in</h2>
+      <p class="text-muted small mb-4">Enter your email and password to continue.</p>
 
       <% if (error) { %>
         <div class="alert alert-danger py-2 small"><%= error %></div>
@@ -19,17 +58,25 @@
 
       <form method="POST" action="/login">
         <div class="mb-3">
-          <label class="form-label small text-muted">Email</label>
+          <label class="form-label">Email</label>
           <input class="form-control" type="email" name="email" required autofocus placeholder="you@example.com" />
         </div>
         <div class="mb-4">
-          <label class="form-label small text-muted">Password</label>
+          <label class="form-label">Password</label>
           <input class="form-control" type="password" name="password" required placeholder="••••••••" />
         </div>
         <button class="btn btn-dark w-100" type="submit">Sign In</button>
       </form>
-    </div>
-  </div>
+    </section>
+  </main>
 
+  <script>
+    var root = document.documentElement, btns = document.querySelectorAll('.theme-pill button');
+    function paint() { btns.forEach(function (b) { b.classList.toggle('active', b.dataset.t === root.getAttribute('data-bs-theme')); }); }
+    btns.forEach(function (b) { b.addEventListener('click', function () {
+      root.setAttribute('data-bs-theme', b.dataset.t); localStorage.setItem('ant3i-theme', b.dataset.t); paint();
+    }); });
+    paint();
+  </script>
 </body>
 </html>
