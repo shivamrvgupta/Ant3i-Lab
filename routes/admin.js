@@ -39,7 +39,7 @@ router.get('/dashboard', async (req, res) => {
   counts.forEach(c => { countMap[String(c._id)] = c.n; });
   employees.forEach(e => { e.reportCount = countMap[String(e._id)] || 0; });
 
-  const acc = await getAccounts(parseRange(req.query));
+  const acc = await getAccounts(await parseRange(req.query));
 
   res.render('admin/dashboard', {
     user: req.user,
@@ -119,7 +119,7 @@ function similarGroups(customers) {
 
 // GET /admin/accounts
 router.get('/accounts', async (req, res) => {
-  const filters = parseRange(req.query);
+  const filters = await parseRange(req.query);
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = 25;
   const match = matchFor(filters);
@@ -136,7 +136,7 @@ router.get('/accounts', async (req, res) => {
   res.render('admin/accounts', {
     user: req.user, acc, rows, total, page, q,
     totalPages: Math.ceil(total / limit),
-    qs: keepQuery({ from: filters.from, to: filters.to, payment: filters.payment, q }),
+    qs: keepQuery({ range: filters.range, from: filters.range === 'custom' ? filters.from : '', to: filters.range === 'custom' ? filters.to : '', payment: filters.payment, q }),
   });
 });
 

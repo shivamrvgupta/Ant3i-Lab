@@ -1,33 +1,62 @@
 <%# locals: acc, action (form target), full (show all charts), uid (unique id for chart canvases) %>
 <% const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN'); const k = acc.kpi; const f = acc.filters; %>
 
+<% const presets = [['today','Today'],['week','This week'],['month','This month'],['year','This year'],['fy','Financial year'],['all','All time'],['custom','Custom range']];
+   const pq = r => action + '?range=' + r + (f.payment ? '&payment=' + f.payment : ''); %>
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <% presets.forEach(p => { %>
+    <a href="<%= p[0] === 'custom' ? '#' : pq(p[0]) %>" <%- p[0] === 'custom' ? 'id="customPill-' + uid + '"' : '' %>
+       class="btn btn-sm <%= f.range === p[0] ? 'btn-dark' : 'btn-outline-secondary' %>"><%= p[1] %></a>
+  <% }) %>
+</div>
 <form method="GET" action="<%= action %>" class="row g-2 mb-3 align-items-end">
-  <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">From</label><input type="date" name="from" value="<%= f.from %>" class="form-control"></div>
-  <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">To</label><input type="date" name="to" value="<%= f.to %>" class="form-control"></div>
+  <input type="hidden" name="range" value="custom">
+  <div class="col-6 col-md-3 custom-range-<%= uid %>" <%- f.range === 'custom' ? '' : 'style="display:none"' %>><label class="form-label small text-muted mb-1">From</label><input type="date" name="from" value="<%= f.from %>" class="form-control"></div>
+  <div class="col-6 col-md-3 custom-range-<%= uid %>" <%- f.range === 'custom' ? '' : 'style="display:none"' %>><label class="form-label small text-muted mb-1">To</label><input type="date" name="to" value="<%= f.to %>" class="form-control"></div>
   <div class="col-6 col-md-2">
     <label class="form-label small text-muted mb-1">Payment</label>
-    <select name="payment" class="form-select">
+    <select name="payment" class="form-select" id="payFilter-<%= uid %>">
       <option value="">Paid &amp; unpaid</option>
       <option value="paid" <%= f.payment === 'paid' ? 'selected' : '' %>>Paid</option>
       <option value="unpaid" <%= f.payment === 'unpaid' ? 'selected' : '' %>>Unpaid</option>
     </select>
   </div>
-  <div class="col-6 col-md-4 d-flex gap-2">
-    <button class="btn btn-sm btn-dark">Apply</button>
-    <a href="<%= action %>" class="btn btn-sm btn-outline-secondary">Last 30 days</a>
+  <div class="col-6 col-md-4 d-flex gap-2 align-items-center">
+    <button class="btn btn-sm btn-dark custom-range-<%= uid %>" <%- f.range === 'custom' ? '' : 'style="display:none"' %>>Apply</button>
+    <span class="text-muted small"><%= f.from === f.to ? f.from : f.from + ' → ' + f.to %></span>
   </div>
 </form>
+<script>
+  (function () {
+    var uid = '<%= uid %>', range = '<%= f.range %>', action = '<%= action %>';
+    var pill = document.getElementById('customPill-' + uid), pay = document.getElementById('payFilter-' + uid);
+    pill.addEventListener('click', function (e) {
+      e.preventDefault();
+      document.querySelectorAll('.custom-range-' + uid).forEach(function (el) { el.style.display = ''; });
+    });
+    // Changing payment re-applies the current period
+    pay.addEventListener('change', function () {
+      var f = pay.form, u = new URLSearchParams({ range: range });
+      if (range === 'custom') { u.set('from', f.from.value); u.set('to', f.to.value); }
+      else if (range === 'all' || ['today','week','month','year','fy'].indexOf(range) > -1) { /* preset */ }
+      if (pay.value) u.set('payment', pay.value);
+      location.href = action + '?' + u.toString();
+    });
+  })();
+</script>
 
+<% const base = '/admin/accounts?range=' + f.range + (f.range === 'custom' ? '&from=' + f.from + '&to=' + f.to : '');
+   const tileLink = p => base + (p ? '&payment=' + p : '') + '#invoices'; %>
 <div class="row g-3 mb-3">
-  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+  <div class="col-6 col-lg-3"><a href="<%= tileLink(f.payment) %>" class="text-decoration-none d-block h-100"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
     <div class="text-muted small">Total sales</div><div class="fs-3 fw-bold"><%= inr(k.total) %></div>
-    <div class="text-muted small"><%= k.count %> invoice(s) · avg <%= inr(k.avg) %></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+    <div class="text-muted small"><%= k.count %> invoice(s) · avg <%= inr(k.avg) %></div></div></a></div>
+  <div class="col-6 col-lg-3"><a href="<%= tileLink('paid') %>" class="text-decoration-none d-block h-100"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
     <div class="text-muted small">Paid</div><div class="fs-3 fw-bold" style="color:var(--success)"><%= inr(k.paid) %></div>
-    <div class="text-muted small"><%= k.paidCount %> invoice(s) · <%= k.collectedPct %>% collected</div></div></div>
-  <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
+    <div class="text-muted small"><%= k.paidCount %> invoice(s) · <%= k.collectedPct %>% collected</div></div></a></div>
+  <div class="col-6 col-lg-3"><a href="<%= tileLink('unpaid') %>" class="text-decoration-none d-block h-100"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
     <div class="text-muted small">Unpaid</div><div class="fs-3 fw-bold" style="color:var(--warning)"><%= inr(k.unpaid) %></div>
-    <div class="text-muted small"><%= k.unpaidCount %> invoice(s) outstanding</div></div></div>
+    <div class="text-muted small"><%= k.unpaidCount %> invoice(s) outstanding</div></div></a></div>
   <div class="col-6 col-lg-3"><div class="card border-0 rounded-4 shadow-sm p-3 h-100">
     <div class="text-muted small">GST (18%)</div><div class="fs-3 fw-bold"><%= inr(k.gst) %></div>
     <div class="text-muted small">Excl. GST <%= inr(k.subtotal) %> · Pending requests <%= inr(k.pendingAmount) %></div></div></div>
@@ -71,16 +100,34 @@
   var v = function (n) { return css.getPropertyValue(n).trim(); };
   var green = v('--success'), amber = v('--warning'), red = v('--brand-highlight'), muted = v('--text-muted'), grid = v('--border');
   Chart.defaults.color = muted; Chart.defaults.font.family = v('--font-body');
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  // Open the invoice list for a payment status (and a day / month / year bucket, if given)
+  var go = function (payment, label) {
+    var f = acc.filters, from = f.from, to = f.to, range = f.range;
+    if (label) {
+      var b0, b1;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(label)) { b0 = b1 = label; }
+      else if (/^\d{4}-\d{2}$/.test(label)) { var y = +label.slice(0, 4), m = +label.slice(5); b0 = label + '-01'; b1 = label + '-' + pad(new Date(y, m, 0).getDate()); }
+      else { b0 = label + '-01-01'; b1 = label + '-12-31'; }
+      from = b0 > f.from ? b0 : f.from; to = b1 < f.to ? b1 : f.to; range = 'custom';
+    }
+    var u = new URLSearchParams({ range: range });
+    if (range === 'custom') { u.set('from', from); u.set('to', to); }
+    if (payment) u.set('payment', payment);
+    location.href = '/admin/accounts?' + u.toString() + '#invoices';
+  };
+  var hand = function (e, els) { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
   var inr = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
   var money = { ticks: { callback: function (x) { return x >= 1000 ? (x / 1000) + 'k' : x; } }, grid: { color: grid } };
-  var tip = { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + inr(c.parsed.y != null && c.indexAxis !== 'y' ? c.parsed.y : c.parsed.x); } } };
+  var tip = { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + inr(c.chart.options.indexAxis === 'y' ? c.parsed.x : c.parsed.y); } } };
 
   new Chart(document.getElementById('chSales-' + uid), {
     type: 'bar',
     data: { labels: acc.series.labels, datasets: [
       { label: 'Paid', data: acc.series.paid, backgroundColor: green, borderRadius: 3, stack: 's' },
       { label: 'Unpaid', data: acc.series.unpaid, backgroundColor: amber, borderRadius: 3, stack: 's' } ] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: tip },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: tip }, onHover: hand,
+      onClick: function (e, els) { if (els.length) go(els[0].datasetIndex === 0 ? 'paid' : 'unpaid', acc.series.labels[els[0].index]); },
       scales: { x: { stacked: true, grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: Object.assign({ stacked: true, beginAtZero: true }, money) } }
   });
   if (!full) return;
@@ -88,15 +135,30 @@
   new Chart(document.getElementById('chPay-' + uid), {
     type: 'doughnut',
     data: { labels: ['Paid', 'Unpaid'], datasets: [{ data: [acc.kpi.paid, acc.kpi.unpaid], backgroundColor: [green, amber], borderWidth: 0 }] },
-    options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' },
+    options: { maintainAspectRatio: false, cutout: '68%', onHover: hand,
+      onClick: function (e, els) { if (els.length) go(els[0].index === 0 ? 'paid' : 'unpaid'); }, plugins: { legend: { position: 'bottom' },
       tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + inr(c.parsed); } } } } }
   });
+  // Amount printed at the end of each horizontal bar
+  var valueLabels = { id: 'valueLabels', afterDatasetsDraw: function (chart) {
+    var ctx = chart.ctx, meta = chart.getDatasetMeta(0);
+    ctx.save(); ctx.fillStyle = v('--text'); ctx.font = '600 11px ' + v('--font-body'); ctx.textBaseline = 'middle';
+    meta.data.forEach(function (bar, i) {
+      var txt = inr(chart.data.datasets[0].data[i]), w = ctx.measureText(txt).width;
+      var inside = bar.x - bar.base > w + 14;
+      ctx.textAlign = inside ? 'right' : 'left';
+      ctx.fillStyle = inside ? '#fff' : v('--text');
+      ctx.fillText(txt, inside ? bar.x - 6 : bar.x + 6, bar.y);
+    });
+    ctx.restore();
+  } };
   var hbar = function (id, rows, label, color) {
     new Chart(document.getElementById(id + '-' + uid), {
       type: 'bar',
       data: { labels: rows.map(function (r) { return r.name.length > 28 ? r.name.slice(0, 27) + '…' : r.name; }),
         datasets: [{ label: label, data: rows.map(function (r) { return r.total; }), backgroundColor: color, borderRadius: 3 }] },
-      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip },
+      plugins: [valueLabels],
+      options: { indexAxis: 'y', maintainAspectRatio: false, layout: { padding: { right: 64 } }, plugins: { legend: { display: false }, tooltip: tip },
         scales: { x: Object.assign({ beginAtZero: true }, money), y: { grid: { display: false } } } }
     });
   };

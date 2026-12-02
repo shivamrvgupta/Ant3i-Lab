@@ -12,15 +12,15 @@
 
   <%- include('../partials/accounts-summary', { acc, action: '/admin/accounts', full: true, uid: 'acct' }) %>
 
-  <div class="card border-0 rounded-4 shadow-sm">
+  <div class="card border-0 rounded-4 shadow-sm" id="invoices" style="scroll-margin-top:16px">
     <div class="card-body">
       <form method="GET" action="/admin/accounts" class="d-flex gap-2 mb-3">
-        <input type="hidden" name="from" value="<%= acc.filters.from %>">
-        <input type="hidden" name="to" value="<%= acc.filters.to %>">
+        <input type="hidden" name="range" value="<%= acc.filters.range %>">
+        <% if (acc.filters.range === 'custom') { %><input type="hidden" name="from" value="<%= acc.filters.from %>"><input type="hidden" name="to" value="<%= acc.filters.to %>"><% } %>
         <input type="hidden" name="payment" value="<%= acc.filters.payment %>">
         <input type="search" name="q" value="<%= q %>" class="form-control" placeholder="Search invoices by request no., customer, company, GSTIN…">
         <button class="btn btn-sm btn-dark">Search</button>
-        <span class="text-muted small align-self-center text-nowrap"><%= total %> invoice(s)</span>
+        <span class="text-muted small align-self-center text-nowrap"><%= total %> invoice(s)<% if (acc.filters.payment) { %> · <strong><%= acc.filters.payment === 'paid' ? 'Paid' : 'Unpaid' %></strong> <a href="/admin/accounts?range=<%= acc.filters.range %><%= acc.filters.range === 'custom' ? '&from=' + acc.filters.from + '&to=' + acc.filters.to : '' %>#invoices">(clear)</a><% } %></span>
       </form>
       <% if (rows.length === 0) { %>
         <div class="text-muted small">No invoices in this range.</div>

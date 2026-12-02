@@ -40,7 +40,7 @@
   <!-- Accounts summary -->
   <div class="d-flex align-items-center justify-content-between mb-2">
     <h5 class="fw-bold mb-0">Accounts</h5>
-    <a href="/admin/accounts?from=<%= acc.filters.from %>&to=<%= acc.filters.to %>&payment=<%= acc.filters.payment %>" class="btn btn-sm btn-outline-secondary">Open accounts →</a>
+    <a href="/admin/accounts?range=<%= acc.filters.range %><%= acc.filters.range === 'custom' ? '&from=' + acc.filters.from + '&to=' + acc.filters.to : '' %><%= acc.filters.payment ? '&payment=' + acc.filters.payment : '' %>" class="btn btn-sm btn-outline-secondary">Open accounts →</a>
   </div>
   <%- include('../partials/accounts-summary', { acc, action: '/admin/dashboard', full: false, uid: 'dash' }) %>
 
