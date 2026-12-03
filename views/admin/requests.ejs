@@ -111,6 +111,18 @@
                     data-bs-toggle="modal" data-bs-target="#rejectModal"
                     data-id="<%= r._id %>" data-name="<%= r.name %>">Reject</button>
                 <% } %>
+                <% if (r.status !== 'rejected' && !r.reportId) { %>
+                  <button class="btn btn-sm btn-outline-secondary"
+                    data-bs-toggle="modal" data-bs-target="#editTestsModal"
+                    data-id="<%= r._id %>" data-name="<%= r.name %>"
+                    data-codes="<%= JSON.stringify(r.selectedTests.map(t => t.code)) %>">Edit tests</button>
+                <% } %>
+                <% if (r.status === 'accepted') { %>
+                  <form method="POST" action="/admin/requests/<%= r._id %>/resend-invoice" style="display:inline"
+                        onsubmit="return confirm('Email and WhatsApp the current invoice to the customer?')">
+                    <button class="btn btn-sm btn-outline-dark" type="submit">Resend invoice</button>
+                  </form>
+                <% } %>
               </div></td>
             </tr>
             <% }) %>
@@ -154,6 +166,7 @@
   </div>
 </div>
 
+<%- include('../partials/edit-tests-modal', { catalog, basePath: '/admin/requests' }) %>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 document.getElementById('rejectModal').addEventListener('show.bs.modal', e => {

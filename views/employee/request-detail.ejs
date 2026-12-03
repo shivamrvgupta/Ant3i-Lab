@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('../partials/head') %><title>Request <%= request.requestNo %></title></head>
+<body class="app-bg">
+<%- include('../partials/navbar') %>
+
+<div class="container-xxl py-4">
+  <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a href="/employee/requests" class="btn btn-sm btn-outline-secondary">← Back</a>
+    <h4 class="fw-bold mb-0 font-monospace"><%= request.requestNo %></h4>
+    <span class="badge <%=
+      request.status === 'pending'  ? 'bg-warning text-dark' :
+      request.status === 'accepted' ? 'bg-success' : 'bg-danger'
+    %>"><%= request.status.charAt(0).toUpperCase() + request.status.slice(1) %></span>
+    <span class="badge <%= request.paymentStatus === 'paid' ? 'bg-success' : 'bg-warning text-dark' %>">
+      <%= request.paymentStatus === 'paid' ? 'Paid' : 'Unpaid' %>
+    </span>
+    <div class="ms-auto d-flex gap-2">
+      <a href="/employee/requests/<%= request._id %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a>
+      <% if (request.status === 'accepted') { %>
+        <form method="POST" action="/employee/requests/<%= request._id %>/resend-invoice" style="display:inline"
+              onsubmit="return confirm('Email and WhatsApp the current invoice to the customer?')">
+          <button class="btn btn-sm btn-outline-dark" type="submit">Resend invoice</button>
+        </form>
+      <% } %>
+      <% if (request.reportId) { %>
+        <a href="/employee/reports/<%= request.reportId %>" class="btn btn-sm btn-outline-secondary">View Report</a>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-lg-5">
+      <div class="card border-0 rounded-4 shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="fw-bold mb-3">Customer</h6>
+          <dl class="row small mb-0">
+            <dt class="col-5 text-muted">Name</dt><dd class="col-7"><%= request.name %></dd>
+            <% if (request.company) { %><dt class="col-5 text-muted">Company</dt><dd class="col-7"><%= request.company %></dd><% } %>
+            <% if (request.gstNumber) { %><dt class="col-5 text-muted">GSTIN</dt><dd class="col-7 font-monospace"><%= request.gstNumber %></dd><% } %>
+            <dt class="col-5 text-muted">Email</dt><dd class="col-7"><%= request.email %></dd>
+            <dt class="col-5 text-muted">Phone</dt><dd class="col-7"><%= request.phone %></dd>
+          </dl>
+
+          <hr>
+
+          <h6 class="fw-bold mb-3">Sample</h6>
+          <dl class="row small mb-0">
+            <dt class="col-5 text-muted">Preferred date</dt><dd class="col-7"><%= new Date(request.preferredDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) %></dd>
+            <dt class="col-5 text-muted">Sample name</dt><dd class="col-7"><%= request.sampleName %></dd>
+            <% if (request.sampleId) { %><dt class="col-5 text-muted">Sample ID</dt><dd class="col-7"><%= request.sampleId %></dd><% } %>
+            <dt class="col-5 text-muted">Fuel type</dt><dd class="col-7"><%= request.fuelType %></dd>
+            <% if (request.packingCondition) { %><dt class="col-5 text-muted">Packing</dt><dd class="col-7"><%= request.packingCondition %></dd><% } %>
+          </dl>
+
+          <% if (request.status === 'rejected' && request.rejectionNote) { %>
+            <hr>
+            <h6 class="fw-bold mb-2">Rejection note</h6>
+            <div class="small text-muted"><%= request.rejectionNote %></div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+      <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card-body">
+          <h6 class="fw-bold mb-3">Tests</h6>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr><th>Code</th><th>Test</th><th>Method</th><th class="text-end">Rate</th></tr>
+              </thead>
+              <tbody>
+                <% request.selectedTests.forEach(t => { %>
+                <tr>
+                  <td class="font-monospace small"><%= t.code %></td>
+                  <td class="small"><%= t.name %></td>
+                  <td class="small text-muted"><%= t.method %></td>
+                  <td class="small text-end">₹<%= t.rate.toLocaleString('en-IN') %></td>
+                </tr>
+                <% }) %>
+              </tbody>
+              <tfoot>
+                <tr><td colspan="3" class="text-end small text-muted">Subtotal</td><td class="text-end small">₹<%= request.subtotal.toLocaleString('en-IN') %></td></tr>
+                <tr><td colspan="3" class="text-end small text-muted">GST (18%)</td><td class="text-end small">₹<%= request.gstAmount.toLocaleString('en-IN') %></td></tr>
+                <tr><td colspan="3" class="text-end fw-semibold">Total</td><td class="text-end fw-semibold">₹<%= request.totalAmount.toLocaleString('en-IN') %></td></tr>
+              </tfoot>
+            </table>
+          </div>
+          <p class="small text-muted mt-3 mb-0">To change the tests, go back to the request list and use <strong>Edit tests</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

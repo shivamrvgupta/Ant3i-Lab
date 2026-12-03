@@ -16,6 +16,8 @@ const { auditWrites, diffReport } = require('../services/audit');
 
 const AuditLog = require('../models/AuditLog');
 const { parseRange, matchFor, getAccounts } = require('../services/accounts');
+const { replaceRequestTests } = require('../services/requestTests');
+const { resendInvoice } = require('../services/invoiceDelivery');
 
 const router = express.Router();
 router.use(verifyJWT, requireRole('admin'), auditWrites);
@@ -424,8 +426,10 @@ router.get('/requests', async (req, res) => {
     TestRequest.countDocuments(filter),
     TestRequest.countDocuments({ status: 'pending' }),
   ]);
+  const catalog = await TestCatalog.find({ isActive: true }).sort({ code: 1 }).lean();
   res.render('admin/requests', {
     user: req.user,
+    catalog,
     requests,
     page,
     total,
@@ -476,6 +480,31 @@ router.post('/requests/:id/reject', async (req, res) => {
   request.rejectionNote = (req.body.rejectionNote || '').trim();
   await request.save();
 
+  res.redirect('/admin/requests');
+});
+
+// POST /admin/requests/:id/tests — replace the test list and recalculate totals
+router.post('/requests/:id/tests', async (req, res) => {
+  const request = await TestRequest.findById(req.params.id);
+  if (!request) return res.status(404).render('error', { message: 'Request not found.' });
+  const codes = Array.isArray(req.body.tests) ? req.body.tests : (req.body.tests ? [req.body.tests] : []);
+  const result = await replaceRequestTests(request, codes);
+  if (result.error) return res.status(400).render('error', { message: result.error });
+  req.auditChanges = result.changes;
+  res.redirect('/admin/requests');
+});
+
+// POST /admin/requests/:id/resend-invoice — email + WhatsApp the current invoice
+router.post('/requests/:id/resend-invoice', async (req, res) => {
+  const request = await TestRequest.findById(req.params.id);
+  if (!request) return res.status(404).render('error', { message: 'Request not found.' });
+  try {
+    const result = await resendInvoice(request);
+    if (result.error) return res.status(400).render('error', { message: result.error });
+  } catch (err) {
+    console.error('[Resend invoice error]', err.message);
+    return res.status(500).render('error', { message: 'Could not send the invoice. Please try again.' });
+  }
   res.redirect('/admin/requests');
 });
 
