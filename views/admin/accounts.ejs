@@ -40,7 +40,7 @@
               <td class="text-end small text-muted">₹<%= (r.gstAmount || 0).toLocaleString('en-IN') %></td>
               <td class="text-end fw-semibold">₹<%= (r.totalAmount || 0).toLocaleString('en-IN') %></td>
               <td><span class="badge <%= r.paymentStatus === 'paid' ? 'bg-success' : 'bg-warning text-dark' %>"><%= r.paymentStatus === 'paid' ? 'Paid' : 'Unpaid' %></span></td>
-              <td><a href="/admin/requests/<%= r._id %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a></td>
+              <td><a href="/admin/requests/<%= r._id %>/invoice" class="btn btn-sm btn-outline-dark">Invoice</a></td>
             </tr>
             <% }) %>
           </tbody>

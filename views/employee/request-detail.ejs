@@ -16,7 +16,7 @@
       <%= request.paymentStatus === 'paid' ? 'Paid' : 'Unpaid' %>
     </span>
     <div class="ms-auto d-flex gap-2">
-      <a href="/employee/requests/<%= request._id %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a>
+      <a href="/employee/requests/<%= request._id %>/invoice" class="btn btn-sm btn-outline-dark">Invoice</a>
       <% if (request.status === 'accepted') { %>
         <form method="POST" action="/employee/requests/<%= request._id %>/resend-invoice" style="display:inline"
               onsubmit="return confirm('Email and WhatsApp the current invoice to the customer?')">

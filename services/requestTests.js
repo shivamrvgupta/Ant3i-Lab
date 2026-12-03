@@ -39,12 +39,6 @@ async function replaceRequestTests(request, codes) {
   const gstAmount   = Math.round(subtotal * GST_RATE);
   const totalAmount = subtotal + gstAmount;
 
-  request.selectedTests = selectedTests;
-  request.subtotal      = subtotal;
-  request.gstAmount     = gstAmount;
-  request.totalAmount   = totalAmount;
-  await request.save();
-
   const after = { names: selectedTests.map(t => t.name), total: totalAmount };
   const changes = [];
   if (before.names.join('|') !== after.names.join('|')) {
@@ -53,6 +47,17 @@ async function replaceRequestTests(request, codes) {
   if (before.total !== after.total) {
     changes.push({ field: 'Total (incl. GST)', from: String(before.total), to: String(after.total) });
   }
+
+  request.selectedTests = selectedTests;
+  request.subtotal      = subtotal;
+  request.gstAmount     = gstAmount;
+  request.totalAmount   = totalAmount;
+  if (changes.length) {
+    request.revisionCount = (request.revisionCount || 0) + 1;
+    request.lastRevisedAt = new Date();
+  }
+  await request.save();
+
   return { changes };
 }
 

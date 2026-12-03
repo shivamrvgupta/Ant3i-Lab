@@ -114,7 +114,7 @@
                 <div class="d-flex gap-1 flex-wrap">
                   <a href="/employee/reports/<%= r._id %>" class="btn btn-sm btn-outline-secondary">View</a>
                   <% if (reqId) { %>
-                  <a href="/employee/requests/<%= reqId %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a>
+                  <a href="/employee/requests/<%= reqId %>/invoice" class="btn btn-sm btn-outline-dark">Invoice</a>
                   <% if (paymentStatusByReport[r._id.toString()] === 'paid') { %>
                   <form method="POST" action="/employee/reports/<%= r._id %>/send" style="display:inline">
                     <button class="btn btn-sm btn-success" type="submit">Send Report</button>

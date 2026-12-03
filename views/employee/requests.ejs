@@ -95,7 +95,7 @@
                 <% } else if (r.status === 'accepted') { %>
                   <a href="/employee/reports/new?from=<%= r._id %>" class="btn btn-sm btn-outline-dark">Create Report</a>
                 <% } %>
-                <a href="/employee/requests/<%= r._id %>/invoice" class="btn btn-sm btn-outline-dark" target="_blank">Invoice</a>
+                <a href="/employee/requests/<%= r._id %>/invoice" class="btn btn-sm btn-outline-dark">Invoice</a>
                 <% if (r.status !== 'rejected' && !r.reportId) { %>
                   <button class="btn btn-sm btn-outline-secondary"
                     data-bs-toggle="modal" data-bs-target="#editTestsModal"

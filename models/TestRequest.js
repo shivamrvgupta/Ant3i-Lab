@@ -28,6 +28,8 @@ const testRequestSchema = new mongoose.Schema({
   rejectionNote:    { type: String, default: '' },
   fuelType:         { type: String, default: 'BS-VI Diesel (10 ppm)' },
   paymentStatus:    { type: String, enum: ['unpaid', 'paid'], default: 'unpaid' },
+  revisionCount:    { type: Number, default: 0 },   // number of times the test list was changed
+  lastRevisedAt:    { type: Date },
 }, { timestamps: true });
 
 module.exports = mongoose.model('TestRequest', testRequestSchema);
