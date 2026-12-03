@@ -16,6 +16,7 @@ const ENTITIES = {
 const VERBS = {
   edit: 'Updated', accept: 'Accepted', reject: 'Rejected', send: 'Sent',
   toggle: 'Toggled', 'payment-toggle': 'Toggled payment', merge: 'Merged',
+  tests: 'Edited tests', 'resend-invoice': 'Resent invoice',
 };
 const SECRET = /pass|token|secret/i;
 
